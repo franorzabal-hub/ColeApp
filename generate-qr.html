@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QR Code para Expo Go</title>
+    <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.1/build/qrcode.min.js"></script>
+    <style>
+        body {
+            font-family: -apple-system, system-ui, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .container {
+            text-align: center;
+            background: white;
+            padding: 2rem;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            color: #333;
+        }
+        h1 {
+            margin-top: 0;
+            color: #764ba2;
+        }
+        #qrcode {
+            margin: 2rem auto;
+            background: white;
+            padding: 1rem;
+            border-radius: 10px;
+        }
+        .url {
+            background: #f0f0f0;
+            padding: 1rem;
+            border-radius: 8px;
+            font-family: monospace;
+            font-size: 14px;
+            word-break: break-all;
+            margin: 1rem 0;
+        }
+        .instructions {
+            text-align: left;
+            background: #f9f9f9;
+            padding: 1rem;
+            border-radius: 8px;
+            margin-top: 1.5rem;
+        }
+        .instructions h3 {
+            margin-top: 0;
+            color: #667eea;
+        }
+        .instructions ol {
+            margin: 0.5rem 0;
+            padding-left: 1.5rem;
+        }
+        .button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 0.75rem 2rem;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            margin-top: 1rem;
+        }
+        .button:hover {
+            background: #764ba2;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚀 ColeApp - Expo Go</h1>
+        <div id="qrcode"></div>
+        <div class="url">exp://ljhfzx8-franorzabal-8081.exp.direct</div>
+
+        <div class="instructions">
+            <h3>📱 Instrucciones:</h3>
+            <ol>
+                <li>Abre <strong>Expo Go</strong> en tu iPhone</li>
+                <li>Toca el ícono de <strong>escanear QR</strong></li>
+                <li>Escanea este código QR</li>
+                <li>O ingresa manualmente: <code>exp://ljhfzx8-franorzabal-8081.exp.direct</code></li>
+            </ol>
+
+            <h3>🔑 Credenciales de prueba:</h3>
+            <ul style="list-style: none; padding: 0;">
+                <li>📧 Email: <strong>test@test.com</strong></li>
+                <li>🔒 Contraseña: <strong>password123</strong></li>
+            </ul>
+        </div>
+
+        <button class="button" onclick="location.reload()">Regenerar QR</button>
+    </div>
+
+    <script>
+        // Generar QR code
+        QRCode.toCanvas(document.createElement('canvas'), 'exp://ljhfzx8-franorzabal-8081.exp.direct', {
+            width: 256,
+            margin: 2,
+            color: {
+                dark: '#333333',
+                light: '#FFFFFF'
+            }
+        }, function (error, canvas) {
+            if (error) console.error(error);
+            document.getElementById('qrcode').appendChild(canvas);
+        });
+    </script>
+</body>
+</html>
