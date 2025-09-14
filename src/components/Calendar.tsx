@@ -21,6 +21,7 @@ import {
   isToday,
 } from 'date-fns';
 import { es } from 'date-fns/locale';
+import { tokens } from '@/theme/tokens';
 
 const { width } = Dimensions.get('window');
 
@@ -123,7 +124,7 @@ export default function Calendar({ events, onDateSelect, selectedDate }: Calenda
       {/* Month Navigation */}
       <View style={styles.header}>
         <TouchableOpacity onPress={previousMonth} style={styles.navButton}>
-          <Icon name="chevron-left" size={24} color="#007AFF" />
+          <Icon name="chevron-left" size={24} color={tokens.color.primary} />
         </TouchableOpacity>
 
         <TouchableOpacity onPress={goToToday} style={styles.monthContainer}>
@@ -136,7 +137,7 @@ export default function Calendar({ events, onDateSelect, selectedDate }: Calenda
         </TouchableOpacity>
 
         <TouchableOpacity onPress={nextMonth} style={styles.navButton}>
-          <Icon name="chevron-right" size={24} color="#007AFF" />
+          <Icon name="chevron-right" size={24} color={tokens.color.primary} />
         </TouchableOpacity>
       </View>
 
@@ -159,12 +160,12 @@ export default function Calendar({ events, onDateSelect, selectedDate }: Calenda
 
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: '#fff',
+    backgroundColor: tokens.color.white,
     borderRadius: 12,
     padding: 16,
     marginHorizontal: 16,
     marginBottom: 16,
-    shadowColor: '#000',
+    shadowColor: tokens.color.black,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
     shadowRadius: 4,
@@ -186,12 +187,12 @@ const styles = StyleSheet.create({
   monthText: {
     fontSize: 18,
     fontWeight: '600',
-    color: '#000',
+    color: tokens.color.textPrimary,
     textTransform: 'capitalize',
   },
   todayText: {
     fontSize: 12,
-    color: '#007AFF',
+    color: tokens.color.primary,
     marginTop: 2,
   },
   weekDaysContainer: {
@@ -205,7 +206,7 @@ const styles = StyleSheet.create({
   weekDayText: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#8E8E93',
+    color: tokens.color.textMuted,
   },
   daysContainer: {
     flexDirection: 'row',
@@ -222,7 +223,7 @@ const styles = StyleSheet.create({
     opacity: 0.3,
   },
   dayContainerSelected: {
-    backgroundColor: '#007AFF',
+    backgroundColor: tokens.color.primary,
     borderRadius: 12,
   },
   dayContainerToday: {
@@ -231,17 +232,17 @@ const styles = StyleSheet.create({
   },
   dayText: {
     fontSize: 16,
-    color: '#000',
+    color: tokens.color.textPrimary,
   },
   dayTextInactive: {
-    color: '#C7C7CC',
+    color: tokens.color.gray300,
   },
   dayTextSelected: {
-    color: '#fff',
+    color: tokens.color.white,
     fontWeight: '600',
   },
   dayTextToday: {
-    color: '#007AFF',
+    color: tokens.color.primary,
     fontWeight: '600',
   },
   eventIndicatorContainer: {
@@ -257,13 +258,13 @@ const styles = StyleSheet.create({
     width: 4,
     height: 4,
     borderRadius: 2,
-    backgroundColor: '#007AFF',
+    backgroundColor: tokens.color.primary,
   },
   eventDotSelected: {
-    backgroundColor: '#fff',
+    backgroundColor: tokens.color.white,
   },
   eventBadge: {
-    backgroundColor: '#007AFF',
+    backgroundColor: tokens.color.primary,
     borderRadius: 8,
     paddingHorizontal: 4,
     paddingVertical: 1,
@@ -271,11 +272,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   eventBadgeSelected: {
-    backgroundColor: '#fff',
+    backgroundColor: tokens.color.white,
   },
   eventBadgeText: {
     fontSize: 9,
-    color: '#fff',
+    color: tokens.color.white,
     fontWeight: 'bold',
   },
 });

@@ -1,7 +1,14 @@
 module.exports = function(api) {
   api.cache(true);
   return {
-    presets: ['babel-preset-expo'],
+    presets: [
+      [
+        'babel-preset-expo',
+        {
+          reanimated: false // Desactivar el plugin problemático
+        }
+      ]
+    ],
     plugins: [
       // 'react-native-reanimated/plugin', // Deshabilitado - causa error
       [

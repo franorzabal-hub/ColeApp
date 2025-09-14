@@ -8,13 +8,15 @@ import {
   SafeAreaView,
 } from 'react-native';
 import { useRoute, RouteProp } from '@react-navigation/native';
+import { useTranslation } from 'react-i18next';
 import { format } from 'date-fns';
-import { es } from 'date-fns/locale';
+import { es, enUS, pt, fr, it } from 'date-fns/locale';
+import { tokens } from '@/theme/tokens';
 import { RootStackParamList } from '@/navigation/AppNavigator';
 
 type NewsDetailScreenRouteProp = RouteProp<RootStackParamList, 'NewsDetail'>;
 
-// Mock data - en producción vendría del backend
+// Mock data - en producciï¿½n vendrï¿½a del backend
 const mockNewsDetail = {
   id: '1',
   title: 'Evento Anual del Colegio 2024',
@@ -25,15 +27,27 @@ const mockNewsDetail = {
   Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.`,
   imageUrl: 'https://via.placeholder.com/400x200',
   date: new Date(),
-  author: 'Administración',
+  author: 'Administraciï¿½n',
   category: 'Eventos',
 };
 
 export default function NewsDetailScreen() {
   const route = useRoute<NewsDetailScreenRouteProp>();
+  const { t, i18n } = useTranslation();
   const { newsId } = route.params;
 
-  // En producción, aquí harías una llamada a la API con el newsId
+  // Get the appropriate date locale based on current language
+  const getDateLocale = () => {
+    switch (i18n.language) {
+      case 'en': return enUS;
+      case 'pt': return pt;
+      case 'fr': return fr;
+      case 'it': return it;
+      default: return es;
+    }
+  };
+
+  // En producciï¿½n, aquï¿½ harï¿½as una llamada a la API con el newsId
   const news = mockNewsDetail;
 
   return (
@@ -51,7 +65,7 @@ export default function NewsDetailScreen() {
           <View style={styles.metadata}>
             <Text style={styles.author}>{news.author}</Text>
             <Text style={styles.date}>
-              {format(news.date, "d 'de' MMMM, yyyy", { locale: es })}
+              {format(news.date, "d 'de' MMMM, yyyy", { locale: getDateLocale() })}
             </Text>
           </View>
 
@@ -76,7 +90,7 @@ const styles = StyleSheet.create({
     padding: 20,
   },
   categoryBadge: {
-    backgroundColor: '#007AFF',
+    backgroundColor: tokens.color.primary,
     paddingHorizontal: 12,
     paddingVertical: 4,
     borderRadius: 12,

@@ -48,13 +48,13 @@ export function NotificationProvider({ children }: NotificationProviderProps) {
   const requestPermission = async (): Promise<boolean> => {
     // Simulate permission granted for development
     setHasPermission(true);
-    console.log('Mock notification permission granted');
+    // Mock notification permission granted
     return true;
   };
 
   const handleNotificationOpen = (remoteMessage: any) => {
     // Mock notification handler
-    console.log('Mock notification opened:', remoteMessage);
+    // Mock notification opened
   };
 
   return (

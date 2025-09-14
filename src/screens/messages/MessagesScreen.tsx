@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useMemo } from 'react';
 import {
   View,
   ScrollView,
@@ -12,11 +12,14 @@ import {
   Platform,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import { useTranslation } from 'react-i18next';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import { format } from 'date-fns';
-import { es } from 'date-fns/locale';
+import { es, enUS, pt, fr, it } from 'date-fns/locale';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import IOSHeader from '@/components/IOSHeader';
+import FilterChip from '@/components/ui/FilterChip';
+import { tokens } from '@/theme/tokens';
 
 const { width } = Dimensions.get('window');
 
@@ -88,12 +91,24 @@ const mockMessages: Message[] = [
 export default function MessagesScreen() {
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
+  const { t, i18n } = useTranslation();
   const [refreshing, setRefreshing] = useState(false);
   const [selectedFilter, setSelectedFilter] = useState<string>('all');
 
+  // Get the appropriate date locale based on current language
+  const getDateLocale = () => {
+    switch (i18n.language) {
+      case 'en': return enUS;
+      case 'pt': return pt;
+      case 'fr': return fr;
+      case 'it': return it;
+      default: return es;
+    }
+  };
+
   const filters = [
-    { key: 'all', label: 'Todos', icon: 'filter-list' },
-    { key: 'unread', label: 'No leídos', icon: 'markunread' },
+    { key: 'all', label: t('common.all'), icon: 'filter-list' },
+    { key: 'unread', label: t('messages.unread'), icon: 'markunread' },
     { key: 'student-1', label: 'Juan Pérez', icon: 'face' },
     { key: 'student-2', label: 'María Pérez', icon: 'face' },
   ];
@@ -107,19 +122,15 @@ export default function MessagesScreen() {
     }, 2000);
   };
 
-  const filterMessages = () => {
-    if (selectedFilter === 'all') {
-      return mockMessages;
-    }
-    if (selectedFilter === 'unread') {
-      return mockMessages.filter(msg => msg.unread);
-    }
+  const filteredMessages = useMemo(() => {
+    if (selectedFilter === 'all') return mockMessages;
+    if (selectedFilter === 'unread') return mockMessages.filter(msg => msg.unread);
     if (selectedFilter.startsWith('student-')) {
       const studentId = selectedFilter.split('-')[1];
       return mockMessages.filter(msg => msg.studentId === studentId);
     }
     return mockMessages;
-  };
+  }, [selectedFilter]);
 
   const getTimeString = (date: Date) => {
     const now = new Date();
@@ -128,11 +139,11 @@ export default function MessagesScreen() {
     if (diffInHours < 24) {
       return format(date, 'HH:mm');
     } else if (diffInHours < 48) {
-      return 'Ayer';
+      return t('common.yesterday');
     } else if (diffInHours < 168) {
-      return format(date, 'EEEE', { locale: es });
+      return format(date, 'EEEE', { locale: getDateLocale() });
     } else {
-      return format(date, 'd MMM', { locale: es });
+      return format(date, 'd MMM', { locale: getDateLocale() });
     }
   };
 
@@ -180,76 +191,73 @@ export default function MessagesScreen() {
   return (
     <View style={styles.container}>
       {/* Fixed Header Bar */}
-      <IOSHeader title="Mensajes" scrollY={scrollY} />
-      <Animated.ScrollView
+      <IOSHeader title={t('messages.title')} scrollY={scrollY} />
+      <Animated.FlatList
+        data={filteredMessages}
+        keyExtractor={(item) => item.id}
+        renderItem={({ item }) => renderMessage(item)}
         style={styles.scrollView}
-        contentContainerStyle={{
-          paddingTop: insets.top + 44,
-        }}
+        contentContainerStyle={{ paddingTop: insets.top + 44, paddingBottom: 24 }}
         scrollEventThrottle={16}
         onScroll={Animated.event(
           [{ nativeEvent: { contentOffset: { y: scrollY } } }],
           { useNativeDriver: true }
         )}
-        refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
-        }
-      >
-        {/* Large Title */}
-        <View style={styles.largeTitleContainer}>
-          <Text style={styles.largeTitle}>Mensajes</Text>
-        </View>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={styles.filterContainer}
-          contentContainerStyle={styles.filterContent}
-        >
-          {filters.map((filter) => (
-            <TouchableOpacity
-              key={filter.key}
-              onPress={() => setSelectedFilter(filter.key)}
-              style={[
-                styles.filterButton,
-                selectedFilter === filter.key && styles.filterButtonActive
-              ]}
+        refreshing={refreshing}
+        onRefresh={onRefresh}
+        ListHeaderComponent={
+          <>
+            <View style={styles.largeTitleContainer}>
+              <Text style={styles.largeTitle}>{t('messages.title')}</Text>
+            </View>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={styles.filterContainer}
+              contentContainerStyle={styles.filterContent}
             >
-              <Icon
-                name={filter.icon}
-                size={16}
-                color={selectedFilter === filter.key ? '#fff' : '#666'}
-                style={{ marginRight: 6 }}
-              />
-              <Text style={[
-                styles.filterText,
-                selectedFilter === filter.key && styles.filterTextActive
-              ]}>
-                {filter.label}
-              </Text>
-              {filter.key === 'unread' && mockMessages.filter(m => m.unread).length > 0 && (
-                <View style={styles.badge}>
-                  <Text style={styles.badgeText}>
-                    {mockMessages.filter(m => m.unread).length}
-                  </Text>
-                </View>
-              )}
-            </TouchableOpacity>
+          {filters.map((filter) => (
+            <FilterChip
+              key={filter.key}
+              label={filter.label}
+              icon={filter.icon}
+              selected={selectedFilter === filter.key}
+              onPress={() => setSelectedFilter(filter.key)}
+              accessibilityLabel={`${t('messages.filterBy')} ${filter.label}`}
+            />
           ))}
-        </ScrollView>
+            </ScrollView>
+          </>
+        }
+        ListEmptyComponent={
+          refreshing ? (
+            <View style={styles.emptyContainer}>
+              <Icon name="mail-outline" size={64} color={tokens.color.gray300} />
+              <Text style={styles.emptyText}>{t('messages.loadingMessages')}</Text>
+            </View>
+          ) : (
+            <View style={styles.emptyContainer}>
+              <Icon name="mail-outline" size={64} color={tokens.color.gray300} />
+              <Text style={styles.emptyText}>{t('messages.empty')}</Text>
+              <TouchableOpacity
+                style={styles.fab}
+                onPress={() => navigation.navigate('NewMessage' as never)}
+                accessibilityRole="button"
+                accessibilityLabel={t('messages.createMessage')}
+              >
+                <Icon name="edit" size={24} color="#fff" />
+              </TouchableOpacity>
+            </View>
+          )
+        }
+      />
 
-        <View style={styles.messagesList}>
-          {filterMessages().map(renderMessage)}
-        </View>
-
-        {filterMessages().length === 0 && (
-          <View style={styles.emptyContainer}>
-            <Icon name="mail-outline" size={64} color="#C7C7CC" />
-            <Text style={styles.emptyText}>No hay mensajes</Text>
-          </View>
-        )}
-      </Animated.ScrollView>
-
-      <TouchableOpacity style={styles.fab}>
+      <TouchableOpacity
+        style={styles.fab}
+        onPress={() => navigation.navigate('NewMessage' as never)}
+        accessibilityRole="button"
+        accessibilityLabel={t('messages.createMessage')}
+      >
         <Icon name="edit" size={24} color="#fff" />
       </TouchableOpacity>
     </View>
@@ -259,7 +267,7 @@ export default function MessagesScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F2F2F7',
+    backgroundColor: tokens.color.gray50,
   },
   scrollView: {
     flex: 1,
@@ -272,7 +280,7 @@ const styles = StyleSheet.create({
   largeTitle: {
     fontSize: 34,
     fontWeight: 'bold',
-    color: '#000',
+    color: tokens.color.textPrimary,
   },
   filterContainer: {
     height: 44,
@@ -289,31 +297,31 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     marginRight: 8,
     borderRadius: 18,
-    backgroundColor: '#fff',
+    backgroundColor: tokens.color.white,
     borderWidth: 1,
-    borderColor: '#E5E5EA',
+    borderColor: tokens.color.gray200,
   },
   filterButtonActive: {
-    backgroundColor: '#007AFF',
-    borderColor: '#007AFF',
+    backgroundColor: tokens.color.primary,
+    borderColor: tokens.color.primary,
   },
   filterText: {
     fontSize: 14,
-    color: '#333',
+    color: tokens.color.textPrimary,
     fontWeight: '500',
   },
   filterTextActive: {
-    color: '#fff',
+    color: tokens.color.white,
   },
   badge: {
-    backgroundColor: '#FF3B30',
+    backgroundColor: tokens.color.danger,
     borderRadius: 10,
     paddingHorizontal: 6,
     paddingVertical: 2,
     marginLeft: 6,
   },
   badgeText: {
-    color: '#fff',
+    color: tokens.color.white,
     fontSize: 11,
     fontWeight: 'bold',
   },
@@ -322,11 +330,11 @@ const styles = StyleSheet.create({
   },
   messageContainer: {
     flexDirection: 'row',
-    backgroundColor: '#fff',
+    backgroundColor: tokens.color.white,
     borderRadius: 12,
     padding: 16,
     marginBottom: 12,
-    shadowColor: '#000',
+    shadowColor: tokens.color.black,
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.05,
     shadowRadius: 2,
@@ -345,17 +353,17 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 24,
-    backgroundColor: '#E5E5EA',
+    backgroundColor: tokens.color.gray200,
     justifyContent: 'center',
     alignItems: 'center',
   },
   teacherAvatar: {
-    backgroundColor: '#007AFF',
+    backgroundColor: tokens.color.primary,
   },
   avatarText: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#fff',
+    color: tokens.color.white,
   },
   unreadDot: {
     position: 'absolute',
@@ -364,9 +372,9 @@ const styles = StyleSheet.create({
     width: 10,
     height: 10,
     borderRadius: 5,
-    backgroundColor: '#007AFF',
+    backgroundColor: tokens.color.primary,
     borderWidth: 2,
-    borderColor: '#fff',
+    borderColor: tokens.color.white,
   },
   messageContent: {
     flex: 1,
@@ -384,29 +392,29 @@ const styles = StyleSheet.create({
   senderName: {
     fontSize: 16,
     fontWeight: '500',
-    color: '#000',
+    color: tokens.color.textPrimary,
     marginBottom: 2,
   },
   senderRole: {
     fontSize: 12,
-    color: '#8E8E93',
+    color: tokens.color.textMuted,
   },
   timestamp: {
     fontSize: 13,
-    color: '#8E8E93',
+    color: tokens.color.textMuted,
   },
   unreadTimestamp: {
-    color: '#007AFF',
+    color: tokens.color.primary,
     fontWeight: '600',
   },
   preview: {
     fontSize: 14,
-    color: '#3C3C43',
+    color: tokens.color.textSecondary,
     lineHeight: 18,
   },
   unreadText: {
     fontWeight: '600',
-    color: '#000',
+    color: tokens.color.textPrimary,
   },
   emptyContainer: {
     flex: 1,
@@ -417,7 +425,7 @@ const styles = StyleSheet.create({
   emptyText: {
     marginTop: 16,
     fontSize: 17,
-    color: '#8E8E93',
+    color: tokens.color.textMuted,
   },
   fab: {
     position: 'absolute',
@@ -426,10 +434,10 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: '#007AFF',
+    backgroundColor: tokens.color.primary,
     justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: '#000',
+    shadowColor: tokens.color.black,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 6,

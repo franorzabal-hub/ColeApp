@@ -96,12 +96,12 @@ export const onAuthStateChanged = (authInstance: any, callback: (user: User | nu
 // Initialize function for the app
 export const initializeFirebaseApp = async () => {
   try {
-    console.log('Mock Firebase initialized successfully');
+    // Mock Firebase initialized successfully
 
     // Mock FCM token for development
     const mockToken = 'mock-fcm-token-' + Math.random().toString(36).substr(2, 9);
     await AsyncStorage.setItem('fcmToken', mockToken);
-    console.log('Mock FCM Token stored:', mockToken);
+    // Mock FCM Token stored
 
   } catch (error) {
     console.error('Mock Firebase initialization error:', error);

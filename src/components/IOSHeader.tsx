@@ -10,14 +10,18 @@ import {
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { tokens } from '@/theme/tokens';
 
 interface IOSHeaderProps {
   title: string;
   scrollY: Animated.Value;
   showBackButton?: boolean;
+  subtitle?: string;
+  rightButton?: React.ReactNode;
+  onBackPress?: () => void;
 }
 
-export default function IOSHeader({ title, scrollY, showBackButton = false }: IOSHeaderProps) {
+export default function IOSHeader({ title, scrollY, showBackButton = false, subtitle, rightButton, onBackPress }: IOSHeaderProps) {
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
 
@@ -48,7 +52,7 @@ export default function IOSHeader({ title, scrollY, showBackButton = false }: IO
           <TouchableOpacity
             style={styles.schoolInfo}
             onPress={() => navigation.navigate('News' as never)}
-          >
+            >
             <View style={styles.logoContainer}>
               <Text style={styles.logoText}>LOGO</Text>
             </View>
@@ -57,6 +61,8 @@ export default function IOSHeader({ title, scrollY, showBackButton = false }: IO
           <TouchableOpacity
             style={styles.profileButton}
             onPress={() => navigation.navigate('Profile' as never)}
+            accessibilityRole="button"
+            accessibilityLabel="Abrir perfil"
           >
             <Icon name="account-circle" size={32} color="#333" />
           </TouchableOpacity>
@@ -67,12 +73,18 @@ export default function IOSHeader({ title, scrollY, showBackButton = false }: IO
           {showBackButton && (
             <TouchableOpacity
               style={styles.backButton}
-              onPress={() => navigation.goBack()}
+              onPress={() => (onBackPress ? onBackPress() : (navigation.goBack() as unknown))}
+              accessibilityRole="button"
+              accessibilityLabel="Volver"
             >
-              <Icon name="arrow-back-ios" size={22} color="#007AFF" />
+              <Icon name="arrow-back-ios" size={22} color={tokens.color.primary} />
             </TouchableOpacity>
           )}
-          <Text style={styles.headerTitleText}>{title}</Text>
+          <View style={styles.titleBlock}>
+            <Text style={styles.headerTitleText}>{title}</Text>
+            {!!subtitle && <Text style={styles.headerSubtitleText}>{subtitle}</Text>}
+          </View>
+          {!!rightButton && <View style={styles.rightButton}>{rightButton}</View>}
         </Animated.View>
       </View>
     </View>
@@ -114,10 +126,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  titleBlock: {
+    alignItems: 'center',
+  },
   headerTitleText: {
     fontSize: 17,
     fontWeight: '600',
-    color: '#000',
+    color: tokens.color.black,
+  },
+  headerSubtitleText: {
+    fontSize: 12,
+    color: tokens.color.textMuted,
+    marginTop: 2,
   },
   schoolInfo: {
     flexDirection: 'row',
@@ -149,5 +169,9 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 16,
     padding: 4,
+  },
+  rightButton: {
+    position: 'absolute',
+    right: 16,
   },
 });

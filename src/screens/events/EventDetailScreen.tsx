@@ -14,11 +14,14 @@ import {
   Platform,
 } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
+import { useTranslation } from 'react-i18next';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import { format } from 'date-fns';
-import { es } from 'date-fns/locale';
+import { es, enUS, pt, fr, it } from 'date-fns/locale';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import IOSHeader from '@/components/IOSHeader';
+import { tokens } from '@/theme/tokens';
+import { showToast } from '@/utils/toast';
 
 interface Attendee {
   id: string;
@@ -31,7 +34,19 @@ export default function EventDetailScreen() {
   const navigation = useNavigation();
   const route = useRoute();
   const insets = useSafeAreaInsets();
+  const { t, i18n } = useTranslation();
   const scrollY = useRef(new Animated.Value(0)).current;
+
+  // Get the appropriate date locale based on current language
+  const getDateLocale = () => {
+    switch (i18n.language) {
+      case 'en': return enUS;
+      case 'pt': return pt;
+      case 'fr': return fr;
+      case 'it': return it;
+      default: return es;
+    }
+  };
 
   const event = (route.params as any)?.event || {
     id: '1',
@@ -67,15 +82,15 @@ export default function EventDetailScreen() {
   const getCategoryColor = (category: string) => {
     switch (category) {
       case 'Festival':
-        return '#FF9500';
+        return tokens.color.warning;
       case 'Reunión':
-        return '#007AFF';
+        return tokens.color.primary;
       case 'Deportes':
-        return '#34C759';
+        return tokens.color.success;
       case 'Cultural':
-        return '#5856D6';
+        return tokens.color.info;
       default:
-        return '#8E8E93';
+        return tokens.color.gray400;
     }
   };
 
@@ -92,7 +107,7 @@ export default function EventDetailScreen() {
             onPress: () => {
               setIsRegistered(false);
               setCurrentAttendees(prev => Math.max(0, prev - 1));
-              Alert.alert('Confirmación', 'Tu asistencia ha sido cancelada');
+              showToast('Tu asistencia ha sido cancelada');
             },
           },
         ]
@@ -108,7 +123,7 @@ export default function EventDetailScreen() {
             onPress: () => {
               setIsRegistered(true);
               setCurrentAttendees(prev => Math.min(event.maxAttendees, prev + 1));
-              Alert.alert('¡Excelente!', 'Tu asistencia ha sido confirmada');
+              showToast('Tu asistencia ha sido confirmada');
             },
           },
         ]
@@ -183,48 +198,48 @@ export default function EventDetailScreen() {
                 </View>
               </View>
               <TouchableOpacity onPress={handleShare} style={styles.shareButton}>
-                <Icon name="share" size={24} color="#007AFF" />
+                <Icon name="share" size={24} color={tokens.color.primary} />
               </TouchableOpacity>
             </View>
           </View>
 
           <View style={styles.section}>
             <View style={styles.detailRow}>
-              <Icon name="event" size={20} color="#8E8E93" />
+              <Icon name="event" size={20} color={tokens.color.gray400} />
               <Text style={styles.detailText}>
-                {format(event.date, "EEEE, d 'de' MMMM 'de' yyyy", { locale: es })}
+                {format(event.date, "EEEE, d 'de' MMMM 'de' yyyy", { locale: getDateLocale() })}
               </Text>
             </View>
             <View style={styles.detailRow}>
-              <Icon name="access-time" size={20} color="#8E8E93" />
+              <Icon name="access-time" size={20} color={tokens.color.gray400} />
               <Text style={styles.detailText}>{event.time}</Text>
             </View>
             <View style={styles.detailRow}>
-              <Icon name="location-on" size={20} color="#8E8E93" />
+              <Icon name="location-on" size={20} color={tokens.color.gray400} />
               <Text style={styles.detailText}>{event.location}</Text>
             </View>
             {event.price && (
               <View style={styles.detailRow}>
-                <Icon name="attach-money" size={20} color="#8E8E93" />
+                <Icon name="attach-money" size={20} color={tokens.color.gray400} />
                 <Text style={styles.detailText}>{event.price}</Text>
               </View>
             )}
           </View>
 
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Descripción</Text>
+            <Text style={styles.sectionTitle}>{t('events.description')}</Text>
             <Text style={styles.description}>{event.description}</Text>
           </View>
 
           {event.requirements && (
             <View style={styles.section}>
-              <Text style={styles.sectionTitle}>Requisitos</Text>
+              <Text style={styles.sectionTitle}>{t('events.requirements')}</Text>
               <Text style={styles.requirements}>{event.requirements}</Text>
             </View>
           )}
 
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Asistencia</Text>
+            <Text style={styles.sectionTitle}>{t('events.attendance')}</Text>
             <TouchableOpacity
               style={styles.attendeesInfo}
               onPress={() => setAttendeesModalVisible(true)}
@@ -242,14 +257,14 @@ export default function EventDetailScreen() {
                   {currentAttendees}/{event.maxAttendees} asistentes confirmados
                 </Text>
               </View>
-              <Icon name="chevron-right" size={24} color="#C7C7CC" />
+              <Icon name="chevron-right" size={24} color={tokens.color.gray300} />
             </TouchableOpacity>
           </View>
 
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Organizador</Text>
             <View style={styles.organizerCard}>
-              <Icon name="business" size={24} color="#007AFF" />
+              <Icon name="business" size={24} color={tokens.color.primary} />
               <View style={styles.organizerInfo}>
                 <Text style={styles.organizerName}>{event.organizer}</Text>
                 <TouchableOpacity onPress={() => Alert.alert('Contactar', `Email: ${event.organizerEmail}`)}>
@@ -286,7 +301,7 @@ export default function EventDetailScreen() {
               style={styles.secondaryButton}
               onPress={handleAddToCalendar}
             >
-              <Icon name="calendar-today" size={20} color="#007AFF" />
+              <Icon name="calendar-today" size={20} color={tokens.color.primary} />
               <Text style={styles.secondaryButtonText}>Agregar al Calendario</Text>
             </TouchableOpacity>
           </View>
@@ -307,7 +322,7 @@ export default function EventDetailScreen() {
                 onPress={() => setAttendeesModalVisible(false)}
                 style={styles.modalCloseButton}
               >
-                <Icon name="close" size={24} color="#000" />
+                <Icon name="close" size={24} color={tokens.color.black} />
               </TouchableOpacity>
             </View>
             <FlatList
@@ -326,7 +341,7 @@ export default function EventDetailScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F2F2F7',
+    backgroundColor: tokens.color.gray50,
   },
   scrollView: {
     flex: 1,
@@ -354,7 +369,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 28,
     fontWeight: 'bold',
-    color: '#000',
+    color: tokens.color.textPrimary,
     marginBottom: 8,
   },
   categoryBadge: {
@@ -366,14 +381,14 @@ const styles = StyleSheet.create({
   },
   categoryText: {
     fontSize: 11,
-    color: '#fff',
+    color: tokens.color.white,
     fontWeight: 'bold',
   },
   shareButton: {
     padding: 8,
   },
   section: {
-    backgroundColor: '#fff',
+    backgroundColor: tokens.color.white,
     borderRadius: 12,
     padding: 16,
     marginBottom: 16,
@@ -381,7 +396,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 18,
     fontWeight: '600',
-    color: '#000',
+    color: tokens.color.textPrimary,
     marginBottom: 12,
   },
   detailRow: {
@@ -391,19 +406,19 @@ const styles = StyleSheet.create({
   },
   detailText: {
     fontSize: 15,
-    color: '#3C3C43',
+    color: tokens.color.textSecondary,
     marginLeft: 12,
     flex: 1,
     textTransform: 'capitalize',
   },
   description: {
     fontSize: 15,
-    color: '#3C3C43',
+    color: tokens.color.textSecondary,
     lineHeight: 22,
   },
   requirements: {
     fontSize: 15,
-    color: '#3C3C43',
+    color: tokens.color.textSecondary,
     lineHeight: 22,
   },
   attendeesInfo: {
@@ -416,18 +431,18 @@ const styles = StyleSheet.create({
   },
   progressBar: {
     height: 6,
-    backgroundColor: '#E5E5EA',
+    backgroundColor: tokens.color.gray200,
     borderRadius: 3,
     marginBottom: 8,
   },
   progressFill: {
     height: '100%',
-    backgroundColor: '#007AFF',
+    backgroundColor: tokens.color.primary,
     borderRadius: 3,
   },
   attendeesText: {
     fontSize: 14,
-    color: '#8E8E93',
+    color: tokens.color.textMuted,
   },
   organizerCard: {
     flexDirection: 'row',
@@ -440,12 +455,12 @@ const styles = StyleSheet.create({
   organizerName: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#000',
+    color: tokens.color.textPrimary,
     marginBottom: 4,
   },
   organizerContact: {
     fontSize: 14,
-    color: '#007AFF',
+    color: tokens.color.primary,
     marginBottom: 2,
   },
   actionButtons: {
@@ -453,7 +468,7 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   primaryButton: {
-    backgroundColor: '#007AFF',
+    backgroundColor: tokens.color.primary,
     borderRadius: 12,
     paddingVertical: 16,
     flexDirection: 'row',
@@ -462,26 +477,26 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   primaryButtonRegistered: {
-    backgroundColor: '#34C759',
+    backgroundColor: tokens.color.success,
   },
   primaryButtonText: {
-    color: '#fff',
+    color: tokens.color.white,
     fontSize: 16,
     fontWeight: '600',
     marginLeft: 8,
   },
   secondaryButton: {
-    backgroundColor: '#fff',
+    backgroundColor: tokens.color.white,
     borderRadius: 12,
     paddingVertical: 16,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: '#007AFF',
+    borderColor: tokens.color.primary,
   },
   secondaryButtonText: {
-    color: '#007AFF',
+    color: tokens.color.primary,
     fontSize: 16,
     fontWeight: '600',
     marginLeft: 8,
@@ -492,7 +507,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   modalContent: {
-    backgroundColor: '#fff',
+    backgroundColor: tokens.color.white,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     maxHeight: '70%',
@@ -503,12 +518,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     padding: 16,
     borderBottomWidth: 1,
-    borderBottomColor: '#E5E5EA',
+    borderBottomColor: tokens.color.gray200,
   },
   modalTitle: {
     fontSize: 18,
     fontWeight: '600',
-    color: '#000',
+    color: tokens.color.textPrimary,
   },
   modalCloseButton: {
     padding: 4,
@@ -521,13 +536,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: '#F2F2F7',
+    borderBottomColor: tokens.color.gray50,
   },
   attendeeAvatar: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: '#F2F2F7',
+    backgroundColor: tokens.color.gray50,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -538,11 +553,11 @@ const styles = StyleSheet.create({
   attendeeName: {
     fontSize: 15,
     fontWeight: '500',
-    color: '#000',
+    color: tokens.color.textPrimary,
   },
   attendeeType: {
     fontSize: 13,
-    color: '#8E8E93',
+    color: tokens.color.textMuted,
     marginTop: 2,
   },
 });

@@ -1,4 +1,5 @@
 import { Theme } from 'react-native-elements';
+import { tokens } from './tokens';
 
 export const theme: Theme = {
   colors: {
@@ -74,7 +75,7 @@ export const theme: Theme = {
   Card: {
     containerStyle: {
       borderRadius: 12,
-      shadowColor: '#000',
+      shadowColor: tokens.color.black,
       shadowOffset: {
         width: 0,
         height: 2,

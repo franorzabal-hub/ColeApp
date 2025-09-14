@@ -9,12 +9,15 @@ import {
 } from 'react-native';
 import { Text, Input, Button, Image } from 'react-native-elements';
 import { useNavigation } from '@react-navigation/native';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/hooks/useAuth';
 import { validateEmail } from '@/utils/validation';
+import { tokens } from '@/theme/tokens';
 
 export default function LoginScreen() {
   const navigation = useNavigation();
   const { login } = useAuth();
+  const { t } = useTranslation();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -24,15 +27,15 @@ export default function LoginScreen() {
     const newErrors = { email: '', password: '' };
 
     if (!email) {
-      newErrors.email = 'El email es requerido';
+      newErrors.email = t('auth.emailRequired');
     } else if (!validateEmail(email)) {
-      newErrors.email = 'Email inválido';
+      newErrors.email = t('auth.emailInvalid');
     }
 
     if (!password) {
-      newErrors.password = 'La contraseña es requerida';
+      newErrors.password = t('auth.passwordRequired');
     } else if (password.length < 6) {
-      newErrors.password = 'La contraseña debe tener al menos 6 caracteres';
+      newErrors.password = t('auth.passwordTooShort');
     }
 
     setErrors(newErrors);
@@ -46,8 +49,8 @@ export default function LoginScreen() {
       await login(email, password);
     } catch (error: any) {
       Alert.alert(
-        'Error',
-        error.message || 'No se pudo iniciar sesión. Intenta nuevamente.'
+        t('common.error'),
+        error.message || t('auth.loginError')
       );
     } finally {
       setLoading(false);
@@ -70,16 +73,16 @@ export default function LoginScreen() {
             resizeMode="contain"
           />
           <Text h3 style={styles.title}>
-            ColeApp
+            {t('auth.appTitle')}
           </Text>
           <Text style={styles.subtitle}>
-            Conectando colegios y familias
+            {t('auth.appSubtitle')}
           </Text>
         </View>
 
         <View style={styles.formContainer}>
           <Input
-            placeholder="Email"
+            placeholder={t('auth.email')}
             leftIcon={{ type: 'material', name: 'email' }}
             value={email}
             onChangeText={setEmail}
@@ -90,7 +93,7 @@ export default function LoginScreen() {
           />
 
           <Input
-            placeholder="Contraseña"
+            placeholder={t('auth.password')}
             leftIcon={{ type: 'material', name: 'lock' }}
             value={password}
             onChangeText={setPassword}
@@ -101,7 +104,7 @@ export default function LoginScreen() {
           />
 
           <Button
-            title="Iniciar Sesión"
+            title={t('auth.loginButton')}
             onPress={handleLogin}
             loading={loading}
             buttonStyle={styles.loginButton}
@@ -109,7 +112,7 @@ export default function LoginScreen() {
           />
 
           <Button
-            title="¿Olvidaste tu contraseña?"
+            title={t('auth.forgotPassword')}
             type="clear"
             titleStyle={styles.forgotPassword}
             onPress={() => navigation.navigate('ForgotPassword' as never)}
@@ -117,10 +120,10 @@ export default function LoginScreen() {
 
           <View style={styles.registerContainer}>
             <Text style={styles.registerText}>
-              ¿No tienes cuenta?{' '}
+              {t('auth.noAccount')}{' '}
             </Text>
             <Button
-              title="Regístrate"
+              title={t('auth.registerButton')}
               type="clear"
               titleStyle={styles.registerButton}
               onPress={() => navigation.navigate('Register' as never)}
@@ -135,7 +138,7 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f5f5f5',
+    backgroundColor: tokens.color.gray50,
   },
   scrollContainer: {
     flexGrow: 1,
@@ -160,10 +163,10 @@ const styles = StyleSheet.create({
     color: '#666',
   },
   formContainer: {
-    backgroundColor: 'white',
+    backgroundColor: tokens.color.white,
     borderRadius: 10,
     padding: 20,
-    shadowColor: '#000',
+    shadowColor: tokens.color.black,
     shadowOffset: {
       width: 0,
       height: 2,
@@ -173,7 +176,7 @@ const styles = StyleSheet.create({
     elevation: 5,
   },
   loginButton: {
-    backgroundColor: '#2089dc',
+    backgroundColor: tokens.color.primary,
     borderRadius: 5,
     paddingVertical: 12,
     marginTop: 10,
@@ -183,7 +186,7 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
   },
   forgotPassword: {
-    color: '#2089dc',
+    color: tokens.color.primary,
     marginTop: 15,
     fontSize: 14,
   },
@@ -194,11 +197,11 @@ const styles = StyleSheet.create({
     marginTop: 20,
   },
   registerText: {
-    color: '#666',
+    color: tokens.color.textMuted,
     fontSize: 14,
   },
   registerButton: {
-    color: '#2089dc',
+    color: tokens.color.primary,
     fontSize: 14,
     fontWeight: 'bold',
   },

@@ -16,7 +16,7 @@ App móvil para iOS desarrollada en React Native para la comunicación entre col
 
 1. **Instalar dependencias**
 ```bash
-npm install
+npm install --legacy-peer-deps
 # o
 yarn install
 ```
@@ -24,7 +24,7 @@ yarn install
 2. **Configurar variables de entorno**
 ```bash
 cp .env.example .env
-# Editar .env con tus credenciales de Firebase
+# Editar .env con tus credenciales de Supabase
 ```
 
 3. **Instalar pods de iOS (solo Mac)**
@@ -49,15 +49,17 @@ npm run ios
 npm run android
 ```
 
-#### Build nativo
+#### Opción para iPhone físico
 
-```bash
-# Build para iOS
-npx expo run:ios
+1. **Instala la app Expo Go** desde el App Store
+2. **Escanea el código QR** que aparece en la terminal
+3. O **ingresa manualmente** la URL que aparece en terminal
 
-# Build para Android
-npx expo run:android
-```
+### Credenciales de Prueba
+
+Para iniciar sesión usa:
+- **Email**: test@test.com
+- **Contraseña**: password123
 
 ## 📱 Características
 
@@ -71,52 +73,56 @@ npx expo run:android
 
 ### Funcionalidades
 
-- ✅ Autenticación con Firebase
+- ✅ Autenticación con Supabase
 - ✅ Notificaciones push
 - ✅ Navegación con tabs inferior (estilo iOS)
 - ✅ Redux para manejo de estado
 - ✅ Soporte multiidioma (ES/EN)
 - ✅ Modo offline con caché
 - ✅ Carga de imágenes y documentos
-
-## 🔧 Configuración de Firebase
-
-1. Crear proyecto en [Firebase Console](https://console.firebase.google.com)
-
-2. Agregar app iOS:
-   - Bundle ID: `com.coleapp.mobile`
-   - Descargar `GoogleService-Info.plist`
-   - Colocar en `ios/ColeApp/`
-
-3. Habilitar servicios:
-   - Authentication (Email/Password)
-   - Cloud Firestore
-   - Cloud Storage
-   - Cloud Messaging
-
-4. Actualizar `.env` con las credenciales
+- ✅ Tema claro/oscuro automático
 
 ## 🏗️ Estructura del Proyecto
 
 ```
 src/
-├── assets/          # Imágenes y recursos
 ├── components/      # Componentes reutilizables
+│   ├── ui/         # Componentes de UI
+│   └── ...
 ├── contexts/        # Context providers
-├── hooks/           # Custom hooks
-├── i18n/            # Traducciones
-├── navigation/      # Navegación y rutas
-├── screens/         # Pantallas de la app
-│   ├── auth/        # Login, registro
-│   ├── events/      # Eventos
-│   ├── messages/    # Mensajes
-│   ├── news/        # Novedades
+├── data/           # Mock data centralizado
+├── hooks/          # Custom hooks
+├── i18n/           # Traducciones
+├── navigation/     # Navegación y rutas
+├── screens/        # Pantallas de la app
+│   ├── auth/       # Login, registro
+│   ├── events/     # Eventos
+│   ├── messages/   # Mensajes
+│   ├── news/       # Novedades
 │   ├── permissions/ # Permisos de salida
-│   └── reports/     # Boletines
-├── services/        # APIs y servicios
-├── store/           # Redux store y slices
-├── theme/           # Tema y estilos
-└── utils/           # Utilidades
+│   ├── profile/    # Perfil de usuario
+│   ├── reports/    # Boletines
+│   └── settings/   # Configuración
+├── services/       # APIs y servicios
+├── store/          # Redux store y slices
+├── theme/          # Tema y estilos
+└── utils/          # Utilidades
+```
+
+## 🔧 Configuración de Supabase
+
+1. Crear proyecto en [Supabase](https://supabase.com)
+
+2. Configurar las tablas según `DATABASE_SCHEMA.md`
+
+3. Obtener las credenciales:
+   - Project URL
+   - Anon Key
+
+4. Actualizar `.env`:
+```
+EXPO_PUBLIC_SUPABASE_URL=tu_supabase_url
+EXPO_PUBLIC_SUPABASE_ANON_KEY=tu_supabase_anon_key
 ```
 
 ## 📝 Scripts Disponibles
@@ -136,15 +142,15 @@ src/
 
 ### Colores del Tema
 
-Editar `src/theme/index.ts`:
+Editar `src/theme/tokens.ts`:
 
 ```typescript
 colors: {
   primary: '#2089dc',    // Azul principal
-  secondary: '#8F0CE8',   // Morado
-  success: '#52c41a',     // Verde
-  warning: '#faad14',     // Amarillo
-  error: '#ff190c',       // Rojo
+  secondary: '#8F0CE8',  // Morado
+  success: '#52c41a',    // Verde
+  warning: '#faad14',    // Amarillo
+  error: '#ff190c',      // Rojo
 }
 ```
 
@@ -176,13 +182,53 @@ npx expo start -c
 npx react-native start --reset-cache
 ```
 
-## 📚 Documentación
+### Problemas con "too many open files" (macOS)
+
+```bash
+# Opción 1: Usar localhost
+npx expo start --localhost
+
+# Opción 2: Aumentar límite (requiere reinicio)
+sudo launchctl limit maxfiles 65536 200000
+```
+
+### Problemas de conexión con Expo Go
+
+1. Asegúrate de que iPhone y Mac estén en la **misma red WiFi**
+2. En Expo Go, toca **"Enter URL manually"**
+3. Ingresa la URL que aparece en terminal (ej: `exp://192.168.1.X:8081`)
+4. Si no funciona, prueba con `exp://localhost:8081`
+
+## 📊 Estado Actual del Proyecto
+
+✅ **Mock Data**: Centralizado en `src/data/mockData.ts`
+✅ **Autenticación**: Mock implementado para desarrollo
+✅ **UI/UX**: Diseño iOS nativo completamente implementado
+✅ **Navegación**: Tab bar y stack navigation configurados
+✅ **Temas**: Soporte para modo claro/oscuro
+✅ **Internacionalización**: Configurado para múltiples idiomas
+✅ **Estado**: Redux configurado para todas las pantallas
+
+## 🔄 Próximos Pasos
+
+1. **Conectar con Supabase real** (actualmente usa mock data)
+2. **Implementar notificaciones push** reales
+3. **Agregar tests unitarios** y de integración
+4. **Optimizar rendimiento** y bundle size
+5. **Implementar deep linking** completo
+
+## 📚 Documentación Técnica
+
+- **Base de Datos**: Ver `DATABASE_SCHEMA.md` para estructura completa
+- **UX/UI**: Ver `UX-UI-NOTES.md` para guías de diseño
+
+## 📚 Enlaces Útiles
 
 - [React Native](https://reactnative.dev)
 - [Expo](https://docs.expo.dev)
 - [React Navigation](https://reactnavigation.org)
 - [Redux Toolkit](https://redux-toolkit.js.org)
-- [Firebase](https://firebase.google.com/docs)
+- [Supabase](https://supabase.com/docs)
 
 ## 🤝 Contribuir
 

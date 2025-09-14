@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useMemo } from 'react';
 import {
   View,
   ScrollView,
@@ -11,11 +11,14 @@ import {
   Platform,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import { useTranslation } from 'react-i18next';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import { format } from 'date-fns';
-import { es } from 'date-fns/locale';
+import { es, enUS, pt, fr, it } from 'date-fns/locale';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import IOSHeader from '@/components/IOSHeader';
+import FilterChip from '@/components/ui/FilterChip';
+import { tokens } from '@/theme/tokens';
 
 const { width } = Dimensions.get('window');
 
@@ -97,12 +100,24 @@ const mockPermissions: ExitPermission[] = [
 export default function ExitPermissionsScreen() {
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
+  const { t, i18n } = useTranslation();
   const [refreshing, setRefreshing] = useState(false);
   const [selectedFilter, setSelectedFilter] = useState<string>('all');
 
+  // Get the appropriate date locale based on current language
+  const getDateLocale = () => {
+    switch (i18n.language) {
+      case 'en': return enUS;
+      case 'pt': return pt;
+      case 'fr': return fr;
+      case 'it': return it;
+      default: return es;
+    }
+  };
+
   const filters = [
-    { key: 'all', label: 'Todos', icon: 'filter-list' },
-    { key: 'unread', label: 'No leídos', icon: 'markunread' },
+    { key: 'all', label: t('common.all'), icon: 'filter-list' },
+    { key: 'unread', label: t('messages.unread'), icon: 'markunread' },
     { key: 'student-1', label: 'Juan Pérez', icon: 'face' },
     { key: 'student-2', label: 'María Pérez', icon: 'face' },
   ];
@@ -116,41 +131,37 @@ export default function ExitPermissionsScreen() {
     }, 2000);
   };
 
-  const filterPermissions = () => {
-    if (selectedFilter === 'all') {
-      return mockPermissions;
-    }
-    if (selectedFilter === 'unread') {
-      return mockPermissions.filter(p => !p.isRead);
-    }
+  const filteredPermissions = useMemo(() => {
+    if (selectedFilter === 'all') return mockPermissions;
+    if (selectedFilter === 'unread') return mockPermissions.filter(p => !p.isRead);
     if (selectedFilter.startsWith('student-')) {
       const studentId = selectedFilter.split('-')[1];
       return mockPermissions.filter(p => p.studentId === studentId);
     }
     return mockPermissions;
-  };
+  }, [selectedFilter]);
 
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'approved':
-        return '#34C759';
+        return tokens.color.success;
       case 'rejected':
-        return '#FF3B30';
+        return tokens.color.danger;
       case 'pending':
-        return '#FF9500';
+        return tokens.color.warning;
       default:
-        return '#8E8E93';
+        return tokens.color.gray400;
     }
   };
 
   const getStatusText = (status: string) => {
     switch (status) {
       case 'approved':
-        return 'Aprobado';
+        return t('permissions.status.approved');
       case 'rejected':
-        return 'Rechazado';
+        return t('permissions.status.rejected');
       case 'pending':
-        return 'Pendiente';
+        return t('permissions.status.pending');
       default:
         return status;
     }
@@ -174,14 +185,14 @@ export default function ExitPermissionsScreen() {
 
       <View style={styles.cardContent}>
         <View style={styles.infoRow}>
-          <Icon name="event" size={16} color="#8E8E93" />
+          <Icon name="event" size={16} color={tokens.color.gray400} />
           <Text style={styles.infoText}>
-            Salida: {format(permission.exitDate, "d MMM", { locale: es })}
+            {t('permissions.exitDate')}: {format(permission.exitDate, "d MMM", { locale: getDateLocale() })}
           </Text>
         </View>
 
         <View style={styles.infoRow}>
-          <Icon name="access-time" size={16} color="#8E8E93" />
+          <Icon name="access-time" size={16} color={tokens.color.gray400} />
           <Text style={styles.infoText}>
             {permission.exitTime}
             {permission.returnTime && ` - ${permission.returnTime}`}
@@ -189,20 +200,20 @@ export default function ExitPermissionsScreen() {
         </View>
 
         <View style={styles.infoRow}>
-          <Icon name="person" size={16} color="#8E8E93" />
+          <Icon name="person" size={16} color={tokens.color.gray400} />
           <Text style={styles.infoText}>
-            {permission.authorizedPerson} (DNI: {permission.authorizedPersonDNI})
+            {permission.authorizedPerson} ({t('permissions.dni')}: {permission.authorizedPersonDNI})
           </Text>
         </View>
 
         <View style={styles.infoRow}>
-          <Icon name="info-outline" size={16} color="#8E8E93" />
+          <Icon name="info-outline" size={16} color={tokens.color.gray400} />
           <Text style={styles.infoText}>{permission.reason}</Text>
         </View>
 
         {permission.comments && (
           <View style={styles.commentsContainer}>
-            <Text style={styles.commentsLabel}>Comentarios:</Text>
+            <Text style={styles.commentsLabel}>{t('permissions.comments')}:</Text>
             <Text style={styles.commentsText}>{permission.comments}</Text>
           </View>
         )}
@@ -210,7 +221,7 @@ export default function ExitPermissionsScreen() {
 
       <View style={styles.cardFooter}>
         <Text style={styles.requestDate}>
-          Solicitado {format(permission.requestDate, "d MMM 'a las' HH:mm", { locale: es })}
+          {t('permissions.requestedDate')} {format(permission.requestDate, "d MMM 'a las' HH:mm", { locale: getDateLocale() })}
         </Text>
       </View>
     </TouchableOpacity>
@@ -219,71 +230,65 @@ export default function ExitPermissionsScreen() {
   return (
     <View style={styles.container}>
       {/* Fixed Header Bar */}
-      <IOSHeader title="Cambios de Salida" scrollY={scrollY} />
-      <Animated.ScrollView
+      <IOSHeader title={t('permissions.title')} scrollY={scrollY} />
+      <Animated.FlatList
+        data={filteredPermissions}
+        keyExtractor={(item) => item.id}
+        renderItem={({ item }) => renderPermissionCard(item)}
         style={styles.scrollView}
-        contentContainerStyle={{
-          paddingTop: insets.top + 44,
-        }}
+        contentContainerStyle={{ paddingTop: insets.top + 44, paddingBottom: 24 }}
         scrollEventThrottle={16}
         onScroll={Animated.event(
           [{ nativeEvent: { contentOffset: { y: scrollY } } }],
           { useNativeDriver: true }
         )}
-        refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
-        }
-      >
-        {/* Large Title */}
-        <View style={styles.largeTitleContainer}>
-          <Text style={styles.largeTitle}>Cambios de Salida</Text>
-        </View>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={styles.filterContainer}
-          contentContainerStyle={styles.filterContent}
-        >
-          {filters.map((filter) => (
-            <TouchableOpacity
-              key={filter.key}
-              onPress={() => setSelectedFilter(filter.key)}
-              style={[
-                styles.filterChip,
-                selectedFilter === filter.key && styles.filterChipSelected
-              ]}
+        refreshing={refreshing}
+        onRefresh={onRefresh}
+        ListHeaderComponent={
+          <>
+            <View style={styles.largeTitleContainer}>
+              <Text style={styles.largeTitle}>{t('permissions.title')}</Text>
+            </View>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={styles.filterContainer}
+              contentContainerStyle={styles.filterContent}
             >
-              <Icon
-                name={filter.icon}
-                size={16}
-                color={selectedFilter === filter.key ? '#fff' : '#666'}
-                style={{ marginRight: 6 }}
-              />
-              <Text style={[
-                styles.filterChipText,
-                selectedFilter === filter.key && styles.filterChipTextSelected
-              ]}>
-                {filter.label}
-              </Text>
-            </TouchableOpacity>
+          {filters.map((filter) => (
+            <FilterChip
+              key={filter.key}
+              label={filter.label}
+              icon={filter.icon}
+              selected={selectedFilter === filter.key}
+              onPress={() => setSelectedFilter(filter.key)}
+              accessibilityLabel={`${t('events.filterBy')} ${filter.label}`}
+            />
           ))}
-        </ScrollView>
-
-        <View style={styles.permissionsList}>
-          {filterPermissions().map(renderPermissionCard)}
-        </View>
-
-        {filterPermissions().length === 0 && (
+            </ScrollView>
+          </>
+        }
+        ListEmptyComponent={
           <View style={styles.emptyContainer}>
             <Icon name="assignment" size={64} color="#C7C7CC" />
-            <Text style={styles.emptyText}>No hay solicitudes</Text>
+            <Text style={styles.emptyText}>{t('permissions.empty')}</Text>
+            <TouchableOpacity
+              style={styles.fab}
+              onPress={() => navigation.navigate('CreateExitPermission' as never)}
+              accessibilityRole="button"
+              accessibilityLabel={t('permissions.create')}
+            >
+              <Icon name="add" size={24} color="#fff" />
+            </TouchableOpacity>
           </View>
-        )}
-      </Animated.ScrollView>
+        }
+      />
 
       <TouchableOpacity
         style={styles.fab}
         onPress={() => navigation.navigate('CreateExitPermission' as never)}
+        accessibilityRole="button"
+        accessibilityLabel={t('permissions.create')}
       >
         <Icon name="add" size={24} color="#fff" />
       </TouchableOpacity>
@@ -294,7 +299,7 @@ export default function ExitPermissionsScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F2F2F7',
+    backgroundColor: tokens.color.gray50,
   },
   scrollView: {
     flex: 1,
@@ -307,7 +312,7 @@ const styles = StyleSheet.create({
   largeTitle: {
     fontSize: 34,
     fontWeight: 'bold',
-    color: '#000',
+    color: tokens.color.textPrimary,
   },
   filterContainer: {
     height: 44,
@@ -324,21 +329,21 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     marginRight: 8,
     borderRadius: 18,
-    backgroundColor: '#fff',
+    backgroundColor: tokens.color.white,
     borderWidth: 1,
-    borderColor: '#E5E5EA',
+    borderColor: tokens.color.gray200,
   },
   filterChipSelected: {
-    backgroundColor: '#007AFF',
-    borderColor: '#007AFF',
+    backgroundColor: tokens.color.primary,
+    borderColor: tokens.color.primary,
   },
   filterChipText: {
     fontSize: 14,
-    color: '#333',
+    color: tokens.color.textPrimary,
     fontWeight: '500',
   },
   filterChipTextSelected: {
-    color: '#fff',
+    color: tokens.color.white,
   },
   badge: {
     backgroundColor: '#FF3B30',
@@ -356,10 +361,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   card: {
-    backgroundColor: '#fff',
+    backgroundColor: tokens.color.white,
     borderRadius: 12,
     marginBottom: 16,
-    shadowColor: '#000',
+    shadowColor: tokens.color.black,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
     shadowRadius: 4,
@@ -379,12 +384,12 @@ const styles = StyleSheet.create({
   studentName: {
     fontSize: 17,
     fontWeight: '600',
-    color: '#000',
+    color: tokens.color.black,
     marginBottom: 4,
   },
   grade: {
     fontSize: 14,
-    color: '#8E8E93',
+    color: tokens.color.gray400,
   },
   statusBadge: {
     paddingHorizontal: 10,
@@ -392,7 +397,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   statusText: {
-    color: '#fff',
+    color: tokens.color.white,
     fontSize: 12,
     fontWeight: '600',
   },
@@ -406,7 +411,7 @@ const styles = StyleSheet.create({
   },
   infoText: {
     fontSize: 14,
-    color: '#3C3C43',
+    color: tokens.color.textSecondary,
     marginLeft: 8,
     flex: 1,
   },
@@ -432,7 +437,7 @@ const styles = StyleSheet.create({
   },
   requestDate: {
     fontSize: 12,
-    color: '#8E8E93',
+    color: tokens.color.textMuted,
   },
   emptyContainer: {
     flex: 1,
@@ -443,7 +448,7 @@ const styles = StyleSheet.create({
   emptyText: {
     marginTop: 16,
     fontSize: 17,
-    color: '#8E8E93',
+    color: tokens.color.textMuted,
   },
   fab: {
     position: 'absolute',
@@ -452,10 +457,10 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: '#007AFF',
+    backgroundColor: tokens.color.primary,
     justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: '#000',
+    shadowColor: tokens.color.black,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 6,

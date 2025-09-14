@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useMemo } from 'react';
 import {
   View,
   ScrollView,
@@ -11,11 +11,13 @@ import {
   Platform,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import { useTranslation } from 'react-i18next';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import { format } from 'date-fns';
-import { es } from 'date-fns/locale';
+import { es, enUS, pt, fr, it } from 'date-fns/locale';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import IOSHeader from '@/components/IOSHeader';
+import { tokens } from '@/theme/tokens';
 
 const { width } = Dimensions.get('window');
 
@@ -100,18 +102,30 @@ const mockReports: Report[] = [
   },
 ];
 
-const filters = [
-  { key: 'all', label: 'Todos', icon: 'filter-list' },
-  { key: 'unread', label: 'No leídos', icon: 'markunread' },
-  { key: 'student-1', label: 'Juan Pérez', icon: 'face' },
-  { key: 'student-2', label: 'María Pérez', icon: 'face' },
-];
-
 export default function ReportsScreen() {
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
+  const { t, i18n } = useTranslation();
   const [refreshing, setRefreshing] = useState(false);
   const [selectedFilter, setSelectedFilter] = useState<string>('all');
+
+  // Get the appropriate date locale based on current language
+  const getDateLocale = () => {
+    switch (i18n.language) {
+      case 'en': return enUS;
+      case 'pt': return pt;
+      case 'fr': return fr;
+      case 'it': return it;
+      default: return es;
+    }
+  };
+
+  const filters = [
+    { key: 'all', label: t('common.all'), icon: 'filter-list' },
+    { key: 'unread', label: t('messages.unread'), icon: 'markunread' },
+    { key: 'student-1', label: 'Juan Pérez', icon: 'face' },
+    { key: 'student-2', label: 'María Pérez', icon: 'face' },
+  ];
 
   const scrollY = useRef(new Animated.Value(0)).current;
 
@@ -122,19 +136,15 @@ export default function ReportsScreen() {
     }, 2000);
   };
 
-  const filterReports = () => {
-    if (selectedFilter === 'all') {
-      return mockReports;
-    }
-    if (selectedFilter === 'unread') {
-      return mockReports.filter(report => !report.isRead);
-    }
+  const filteredReports = useMemo(() => {
+    if (selectedFilter === 'all') return mockReports;
+    if (selectedFilter === 'unread') return mockReports.filter(report => !report.isRead);
     if (selectedFilter.startsWith('student-')) {
       const studentId = selectedFilter.split('-')[1];
       return mockReports.filter(report => report.studentId === studentId);
     }
     return mockReports;
-  };
+  }, [selectedFilter]);
 
   const getTypeIcon = (type: string) => {
     switch (type) {
@@ -156,17 +166,17 @@ export default function ReportsScreen() {
   const getTypeColor = (type: string) => {
     switch (type) {
       case 'bulletin':
-        return '#007AFF';
+        return tokens.color.primary;
       case 'attendance':
-        return '#34C759';
+        return tokens.color.success;
       case 'behavior':
-        return '#FF9500';
+        return tokens.color.warning;
       case 'medical':
-        return '#FF3B30';
+        return tokens.color.danger;
       case 'progress':
-        return '#5856D6';
+        return tokens.color.info;
       default:
-        return '#8E8E93';
+        return tokens.color.gray400;
     }
   };
 
@@ -194,19 +204,19 @@ export default function ReportsScreen() {
 
           <View style={styles.cardFooter}>
             <Text style={styles.date}>
-              {format(report.date, "d 'de' MMMM", { locale: es })}
+              {format(report.date, "d 'de' MMMM", { locale: getDateLocale() })}
             </Text>
 
             {report.status === 'available' && report.downloadUrl && (
               <TouchableOpacity style={styles.downloadButton}>
-                <Icon name="download" size={18} color="#007AFF" />
-                <Text style={styles.downloadText}>Descargar</Text>
+                <Icon name="download" size={18} color={tokens.color.primary} />
+                <Text style={styles.downloadText}>{t('reports.download')}</Text>
               </TouchableOpacity>
             )}
 
             {report.status === 'pending' && (
               <View style={styles.pendingBadge}>
-                <Text style={styles.pendingText}>En proceso</Text>
+                <Text style={styles.pendingText}>{t('reports.pending')}</Text>
               </View>
             )}
           </View>
@@ -218,67 +228,75 @@ export default function ReportsScreen() {
   return (
     <View style={styles.container}>
       {/* Fixed Header Bar */}
-      <IOSHeader title="Boletines e Informes" scrollY={scrollY} />
-      <Animated.ScrollView
+      <IOSHeader title={t('reports.title')} scrollY={scrollY} />
+      <Animated.FlatList
+        data={filteredReports}
+        keyExtractor={(item) => item.id}
+        renderItem={({ item }) => renderReportCard(item)}
         style={styles.scrollView}
-        contentContainerStyle={{
-          paddingTop: insets.top + 44,
-        }}
+        contentContainerStyle={{ paddingTop: insets.top + 44, paddingBottom: 24 }}
         scrollEventThrottle={16}
         onScroll={Animated.event(
           [{ nativeEvent: { contentOffset: { y: scrollY } } }],
           { useNativeDriver: true }
         )}
-        refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
-        }
-      >
-        {/* Large Title */}
-        <View style={styles.largeTitleContainer}>
-          <Text style={styles.largeTitle}>Boletines e Informes</Text>
-        </View>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={styles.filterContainer}
-          contentContainerStyle={styles.filterContent}
-        >
-          {filters.map((filter) => (
-            <TouchableOpacity
-              key={filter.key}
-              onPress={() => setSelectedFilter(filter.key)}
-              style={[
-                styles.filterChip,
-                selectedFilter === filter.key && styles.filterChipSelected
-              ]}
+        refreshing={refreshing}
+        onRefresh={onRefresh}
+        ListHeaderComponent={
+          <>
+            <View style={styles.largeTitleContainer}>
+              <Text style={styles.largeTitle}>{t('reports.title')}</Text>
+            </View>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={styles.filterContainer}
+              contentContainerStyle={styles.filterContent}
             >
-              <Icon
-                name={filter.icon}
-                size={16}
-                color={selectedFilter === filter.key ? '#fff' : '#666'}
-                style={{ marginRight: 6 }}
-              />
-              <Text style={[
-                styles.filterChipText,
-                selectedFilter === filter.key && styles.filterChipTextSelected
-              ]}>
-                {filter.label}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
-
-        <View style={styles.reportsList}>
-          {filterReports().map(renderReportCard)}
-        </View>
-
-        {filterReports().length === 0 && (
+              {filters.map((filter) => (
+                <TouchableOpacity
+                  key={filter.key}
+                  onPress={() => setSelectedFilter(filter.key)}
+                  style={[
+                    styles.filterChip,
+                    selectedFilter === filter.key && styles.filterChipSelected
+                  ]}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${t('events.filterBy')} ${filter.label}`}
+                >
+                  <Icon
+                    name={filter.icon}
+                    size={16}
+                    color={selectedFilter === filter.key ? '#fff' : '#666'}
+                    style={{ marginRight: 6 }}
+                  />
+                  <Text style={[
+                    styles.filterChipText,
+                    selectedFilter === filter.key && styles.filterChipTextSelected
+                  ]}>
+                    {filter.label}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          </>
+        }
+        ListEmptyComponent={
           <View style={styles.emptyContainer}>
             <Icon name="folder-open" size={64} color="#C7C7CC" />
-            <Text style={styles.emptyText}>No hay informes disponibles</Text>
+            <Text style={styles.emptyText}>{t('reports.empty')}</Text>
+            <TouchableOpacity
+              style={styles.reloadButton}
+              onPress={onRefresh}
+              accessibilityRole="button"
+              accessibilityLabel={t('reports.refresh')}
+            >
+              <Icon name="refresh" size={18} color="#fff" />
+              <Text style={styles.reloadButtonText}>{t('reports.refresh')}</Text>
+            </TouchableOpacity>
           </View>
-        )}
-      </Animated.ScrollView>
+        }
+      />
     </View>
   );
 }
@@ -286,7 +304,7 @@ export default function ReportsScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F2F2F7',
+    backgroundColor: tokens.color.gray50,
   },
   scrollView: {
     flex: 1,
@@ -299,7 +317,7 @@ const styles = StyleSheet.create({
   largeTitle: {
     fontSize: 34,
     fontWeight: 'bold',
-    color: '#000',
+    color: tokens.color.textPrimary,
   },
   filterContainer: {
     height: 44,
@@ -316,30 +334,30 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     marginRight: 8,
     borderRadius: 18,
-    backgroundColor: '#fff',
+    backgroundColor: tokens.color.white,
     borderWidth: 1,
-    borderColor: '#E5E5EA',
+    borderColor: tokens.color.gray200,
   },
   filterChipSelected: {
-    backgroundColor: '#007AFF',
-    borderColor: '#007AFF',
+    backgroundColor: tokens.color.primary,
+    borderColor: tokens.color.primary,
   },
   filterChipText: {
     fontSize: 14,
-    color: '#333',
+    color: tokens.color.textPrimary,
     fontWeight: '500',
   },
   filterChipTextSelected: {
-    color: '#fff',
+    color: tokens.color.white,
   },
   reportsList: {
     paddingHorizontal: 16,
   },
   card: {
-    backgroundColor: '#fff',
+    backgroundColor: tokens.color.white,
     borderRadius: 12,
     marginBottom: 16,
-    shadowColor: '#000',
+    shadowColor: tokens.color.black,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
     shadowRadius: 4,
@@ -363,28 +381,28 @@ const styles = StyleSheet.create({
   reportTitle: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#000',
+    color: tokens.color.textPrimary,
     marginBottom: 4,
   },
   studentName: {
     fontSize: 14,
-    color: '#3C3C43',
+    color: tokens.color.textSecondary,
     marginBottom: 2,
   },
   period: {
     fontSize: 13,
-    color: '#8E8E93',
+    color: tokens.color.textMuted,
     marginBottom: 8,
   },
   summaryContainer: {
-    backgroundColor: '#F2F2F7',
+    backgroundColor: tokens.color.gray50,
     borderRadius: 8,
     padding: 8,
     marginBottom: 8,
   },
   summary: {
     fontSize: 13,
-    color: '#3C3C43',
+    color: tokens.color.textSecondary,
     fontWeight: '500',
   },
   cardFooter: {
@@ -394,7 +412,7 @@ const styles = StyleSheet.create({
   },
   date: {
     fontSize: 12,
-    color: '#8E8E93',
+    color: tokens.color.textMuted,
   },
   downloadButton: {
     flexDirection: 'row',
@@ -406,7 +424,7 @@ const styles = StyleSheet.create({
   },
   downloadText: {
     fontSize: 13,
-    color: '#007AFF',
+    color: tokens.color.primary,
     fontWeight: '500',
     marginLeft: 4,
   },
@@ -430,6 +448,22 @@ const styles = StyleSheet.create({
   emptyText: {
     marginTop: 16,
     fontSize: 17,
-    color: '#8E8E93',
+    color: tokens.color.textMuted,
+  },
+  reloadButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: tokens.color.primary,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 20,
+    marginTop: 12,
+    gap: 8,
+  },
+  reloadButtonText: {
+    color: tokens.color.white,
+    fontSize: 14,
+    fontWeight: '600',
+    marginLeft: 6,
   },
 });

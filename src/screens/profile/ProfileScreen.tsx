@@ -10,13 +10,17 @@ import {
   Animated,
   RefreshControl,
   Switch,
+  Modal,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import { useTranslation } from 'react-i18next';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import IOSHeader from '@/components/IOSHeader';
 import { useHeaderHeight } from '@/hooks/useHeaderHeight';
+import { tokens } from '@/theme/tokens';
 import Constants from 'expo-constants';
+import { changeLanguage, availableLanguages } from '@/i18n';
 
 interface ProfileSection {
   title: string;
@@ -37,9 +41,11 @@ export default function ProfileScreen() {
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
   const { totalHeaderHeight } = useHeaderHeight();
+  const { t, i18n } = useTranslation();
   const [refreshing, setRefreshing] = useState(false);
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
   const [emailNotifications, setEmailNotifications] = useState(true);
+  const [showLanguageModal, setShowLanguageModal] = useState(false);
 
   const scrollY = useRef(new Animated.Value(0)).current;
 
@@ -52,15 +58,15 @@ export default function ProfileScreen() {
 
   const handleLogout = () => {
     Alert.alert(
-      'Cerrar Sesión',
-      '¿Estás seguro que deseas cerrar sesión?',
+      t('auth.logout'),
+      t('auth.logoutConfirm'),
       [
         {
-          text: 'Cancelar',
+          text: t('common.cancel'),
           style: 'cancel',
         },
         {
-          text: 'Cerrar Sesión',
+          text: t('auth.logout'),
           style: 'destructive',
           onPress: () => {
             // Here you would call your logout logic
@@ -74,111 +80,123 @@ export default function ProfileScreen() {
     );
   };
 
+  const handleLanguageChange = async (language: string) => {
+    try {
+      const success = await changeLanguage(language);
+      if (success) {
+        setShowLanguageModal(false);
+        Alert.alert(t('common.success'), t('profile.languageChanged'));
+      }
+    } catch (error) {
+      Alert.alert(t('common.error'), 'Failed to change language');
+    }
+  };
+
   const profileSections: ProfileSection[] = [
     {
-      title: 'Información Personal',
+      title: t('profile.personalInfo'),
       items: [
         {
           icon: 'person',
-          label: 'Nombre',
+          label: t('auth.name'),
           value: 'Ana García Rodríguez',
           type: 'info',
         },
         {
           icon: 'email',
-          label: 'Email',
+          label: t('profile.email'),
           value: 'ana.garcia@example.com',
           type: 'info',
         },
         {
           icon: 'phone',
-          label: 'Teléfono',
+          label: t('profile.phone'),
           value: '+54 11 4567-8900',
           type: 'info',
         },
         {
           icon: 'badge',
-          label: 'DNI',
+          label: t('profile.dni'),
           value: '35.678.901',
           type: 'info',
         },
       ],
     },
     {
-      title: 'Hijos',
+      title: t('profile.children'),
       items: [
         {
           icon: 'face',
           label: 'Juan Pérez García',
-          value: '3er Grado B',
+          value: `3er ${t('profile.grade')} B`,
           type: 'action',
           onPress: () => {},
         },
         {
           icon: 'face',
           label: 'María Pérez García',
-          value: '5to Grado A',
+          value: `5to ${t('profile.grade')} A`,
           type: 'action',
           onPress: () => {},
         },
       ],
     },
     {
-      title: 'Configuración',
+      title: t('profile.settings'),
       items: [
         {
           icon: 'notifications',
-          label: 'Notificaciones Push',
+          label: t('profile.notifications'),
           type: 'switch',
           switchValue: notificationsEnabled,
           onSwitchChange: setNotificationsEnabled,
         },
         {
           icon: 'mail',
-          label: 'Notificaciones por Email',
+          label: t('profile.emailNotifications'),
           type: 'switch',
           switchValue: emailNotifications,
           onSwitchChange: setEmailNotifications,
         },
         {
           icon: 'lock',
-          label: 'Cambiar Contraseña',
+          label: t('profile.changePassword'),
           type: 'action',
           onPress: () => {},
         },
         {
           icon: 'language',
-          label: 'Idioma',
-          value: 'Español',
+          label: t('profile.language'),
+          value: t('profile.languageName'),
           type: 'action',
-          onPress: () => {},
+          onPress: () => setShowLanguageModal(true),
         },
       ],
     },
     {
-      title: 'Soporte',
+      title: t('profile.support'),
       items: [
         {
           icon: 'help',
-          label: 'Centro de Ayuda',
+          label: t('profile.helpCenter'),
           type: 'action',
           onPress: () => {},
         },
         {
           icon: 'chat',
-          label: 'Contactar Soporte',
+          label: t('profile.contactSupport'),
           type: 'action',
           onPress: () => {},
         },
         {
           icon: 'description',
-          label: 'Términos y Condiciones',
+          label: t('profile.termsConditions'),
           type: 'action',
           onPress: () => {},
         },
         {
           icon: 'privacy-tip',
-          label: 'Política de Privacidad',
+          label: t('profile.privacyPolicy'),
           type: 'action',
           onPress: () => {},
         },
@@ -191,13 +209,13 @@ export default function ProfileScreen() {
       return (
         <View key={item.label} style={[styles.itemContainer, !isLast && styles.itemBorder]}>
           <View style={styles.itemLeft}>
-            <Icon name={item.icon} size={22} color="#007AFF" />
+            <Icon name={item.icon} size={22} color={tokens.color.primary} />
             <Text style={styles.itemLabel}>{item.label}</Text>
           </View>
           <Switch
             value={item.switchValue}
             onValueChange={item.onSwitchChange}
-            trackColor={{ false: '#E5E5EA', true: '#34C759' }}
+            trackColor={{ false: tokens.color.gray200, true: tokens.color.success }}
             thumbColor="#fff"
           />
         </View>
@@ -207,7 +225,7 @@ export default function ProfileScreen() {
     const content = (
       <View style={[styles.itemContainer, !isLast && styles.itemBorder]}>
         <View style={styles.itemLeft}>
-          <Icon name={item.icon} size={22} color="#007AFF" />
+          <Icon name={item.icon} size={22} color={tokens.color.primary} />
           <Text style={styles.itemLabel}>{item.label}</Text>
         </View>
         <View style={styles.itemRight}>
@@ -233,7 +251,7 @@ export default function ProfileScreen() {
   return (
     <View style={styles.container}>
       <IOSHeader
-        title="Perfil"
+        title={t('profile.title')}
         scrollY={scrollY}
         showBackButton={true}
         onBackPress={() => navigation.goBack()}
@@ -255,7 +273,7 @@ export default function ProfileScreen() {
         }
       >
         <View style={styles.largeTitleContainer}>
-          <Text style={styles.largeTitle}>Perfil</Text>
+          <Text style={styles.largeTitle}>{t('profile.title')}</Text>
         </View>
 
         <View style={styles.profileHeader}>
@@ -269,7 +287,7 @@ export default function ProfileScreen() {
             </TouchableOpacity>
           </View>
           <Text style={styles.userName}>Ana García Rodríguez</Text>
-          <Text style={styles.userRole}>Madre de Familia</Text>
+          <Text style={styles.userRole}>{t('profile.motherRole')}</Text>
         </View>
 
         {profileSections.map((section) => (
@@ -285,18 +303,57 @@ export default function ProfileScreen() {
 
         <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
           <Icon name="logout" size={20} color="#FF3B30" />
-          <Text style={styles.logoutText}>Cerrar Sesión</Text>
+          <Text style={styles.logoutText}>{t('auth.logout')}</Text>
         </TouchableOpacity>
 
         <View style={styles.versionContainer}>
           <Text style={styles.versionText}>
-            Versión {Constants.expoConfig?.version || '1.0.0'}
+            {t('common.version')} {Constants.expoConfig?.version || '1.0.0'}
           </Text>
           <Text style={styles.buildText}>
-            Build {Constants.expoConfig?.ios?.buildNumber || '1'}
+            {t('common.build')} {Constants.expoConfig?.ios?.buildNumber || '1'}
           </Text>
         </View>
       </Animated.ScrollView>
+
+      {/* Language Selector Modal */}
+      <Modal
+        visible={showLanguageModal}
+        transparent
+        animationType="slide"
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>{t('profile.selectLanguage')}</Text>
+              <TouchableOpacity onPress={() => setShowLanguageModal(false)}>
+                <Icon name="close" size={24} color={tokens.color.textSecondary} />
+              </TouchableOpacity>
+            </View>
+
+            {availableLanguages.map((language) => (
+              <TouchableOpacity
+                key={language}
+                style={[
+                  styles.languageOption,
+                  i18n.language === language && styles.selectedLanguageOption,
+                ]}
+                onPress={() => handleLanguageChange(language)}
+              >
+                <Text style={[
+                  styles.languageText,
+                  i18n.language === language && styles.selectedLanguageText,
+                ]}>
+                  {t(`languages.${language}`)}
+                </Text>
+                {i18n.language === language && (
+                  <Icon name="check" size={20} color={tokens.color.primary} />
+                )}
+              </TouchableOpacity>
+            ))}
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -317,7 +374,7 @@ const styles = StyleSheet.create({
   largeTitle: {
     fontSize: 34,
     fontWeight: 'bold',
-    color: '#000',
+    color: tokens.color.black,
   },
   profileHeader: {
     alignItems: 'center',
@@ -337,7 +394,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     bottom: 0,
     right: 0,
-    backgroundColor: '#007AFF',
+    backgroundColor: tokens.color.primary,
     width: 36,
     height: 36,
     borderRadius: 18,
@@ -349,12 +406,12 @@ const styles = StyleSheet.create({
   userName: {
     fontSize: 24,
     fontWeight: '600',
-    color: '#000',
+    color: tokens.color.black,
     marginBottom: 4,
   },
   userRole: {
     fontSize: 16,
-    color: '#8E8E93',
+    color: tokens.color.gray400,
   },
   section: {
     marginBottom: 20,
@@ -362,7 +419,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#8E8E93',
+    color: tokens.color.gray400,
     textTransform: 'uppercase',
     paddingHorizontal: 16,
     paddingVertical: 8,
@@ -396,13 +453,13 @@ const styles = StyleSheet.create({
   },
   itemLabel: {
     fontSize: 16,
-    color: '#000',
+    color: tokens.color.black,
     marginLeft: 12,
     flex: 1,
   },
   itemValue: {
     fontSize: 15,
-    color: '#8E8E93',
+    color: tokens.color.gray400,
     marginRight: 4,
   },
   logoutButton: {
@@ -427,11 +484,57 @@ const styles = StyleSheet.create({
   },
   versionText: {
     fontSize: 13,
-    color: '#8E8E93',
+    color: tokens.color.gray400,
     marginBottom: 2,
   },
   buildText: {
     fontSize: 12,
     color: '#C7C7CC',
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'flex-end',
+  },
+  modalContent: {
+    backgroundColor: '#fff',
+    borderTopLeftRadius: 16,
+    borderTopRightRadius: 16,
+    paddingBottom: 20,
+    minHeight: 300,
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: '#E5E5EA',
+  },
+  modalTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: tokens.color.black,
+  },
+  languageOption: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: '#F2F2F7',
+  },
+  selectedLanguageOption: {
+    backgroundColor: '#F2F2F7',
+  },
+  languageText: {
+    fontSize: 16,
+    color: tokens.color.black,
+  },
+  selectedLanguageText: {
+    color: tokens.color.primary,
+    fontWeight: '600',
   },
 });
